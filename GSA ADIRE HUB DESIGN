@@ -1,0 +1,293 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GSA ADIRE HUB DESIGN</title>
+<script src="https://js.paystack.co/v1/inline.js"></script>
+<style>
+body{font-family:Arial,sans-serif;margin:0;background:#f4f4f4}
+header{background:#111;color:white;text-align:center;padding:20px}
+nav a{color:white;margin:0 10px;text-decoration:none;font-weight:bold}
+.hero{background:#e8ecff;padding:50px;text-align:center}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;padding:30px}
+.card{background:white;border-radius:10px;padding:15px;box-shadow:0 4px 10px rgba(0,0,0,0.1);text-align:center}
+.card img{width:100%;border-radius:8px;height:200px;object-fit:cover}
+.gallery img{width:60px;height:60px;margin:4px;border-radius:6px;cursor:pointer}
+.price{font-weight:bold;margin:8px 0}
+input,textarea{padding:8px;margin:6px;border-radius:6px;border:1px solid #ccc;width:85%}
+button{background:#0a7cff;color:white;border:none;padding:10px 14px;border-radius:6px;cursor:pointer;margin-top:6px}
+.cart{position:fixed;bottom:20px;right:20px;background:#111;color:white;padding:12px;border-radius:10px}
+footer{background:#111;color:white;text-align:center;padding:20px;margin-top:40px}
+#loginPage{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;background:#111;color:white}
+#site{display:none}
+#adminPanel{display:none;background:white;padding:20px}
+.dashboard{padding:20px;text-align:center}
+.search{padding:20px;text-align:center}
+.review{background:#fff;padding:10px;margin:10px;border-radius:6px}
+</style>
+</head>
+<body><div id="loginPage">
+<h2>GSA ADIRE HUB DESIGN</h2>
+<p>Create account or login</p>
+<input id="username" placeholder="Username">
+<input id="password" type="password" placeholder="Password">
+<button onclick="register()">Register</button>
+<button onclick="login()">Login</button>
+<br>
+<p>Admin Login</p>
+<input id="adminpass" type="password" placeholder="Admin password">
+<button onclick="adminLogin()">Enter Admin</button>
+</div><div id="site">
+<header>
+<h1>GSA ADIRE HUB DESIGN</h1>
+<p>Premium Handmade Adire Fabrics</p>
+<nav>
+<a href="#shop">Shop</a>
+<a href="#dashboard">Dashboard</a>
+<a href="#reviews">Reviews</a>
+<a href="#admin">Admin</a>
+</nav>
+</header><section class="hero">
+<h2>Authentic Adire Fabrics</h2>
+<p>Order from 2 yards to 1000 yards</p>
+</section><div class="search">
+<input id="searchBox" placeholder="Search Adire fabric" onkeyup="searchProduct()">
+</div><div class="products" id="shop"></div><div class="dashboard" id="dashboard">
+<h2>Customer Dashboard</h2>
+<p>Your cart items: <span id="cartCount">0</span></p>
+<h3>Delivery Information</h3>
+<input id="name" placeholder="Your Name">
+<input id="phone" placeholder="Phone Number">
+<textarea id="address" placeholder="Delivery Address"></textarea><h3>Delivery Fee</h3>
+<select id="delivery">
+<option value="2000">Ogun State - ₦2000</option>
+<option value="4000">Lagos - ₦4000</option>
+<option value="6000">Other States - ₦6000</option>
+</select><br>
+<button onclick="payNow()">Pay with Card / Transfer</button>
+<button onclick="checkoutWhatsApp()">Order on WhatsApp</button><h3>Your Orders</h3>
+<div id="orderHistory"></div>
+</div><div id="reviews" class="dashboard">
+<h2>Customer Reviews</h2>
+<input id="reviewName" placeholder="Your name">
+<textarea id="reviewText" placeholder="Write review"></textarea>
+<button onclick="addReview()">Submit Review</button>
+<div id="reviewList"></div>
+</div><div id="adminPanel">
+<h2>Admin Panel - Upload New Adire Fabric</h2>
+<input id="pname" placeholder="Fabric Name">
+<input id="pprice" placeholder="Price Per Yard">
+<input type="file" id="pimage" accept="image/*" multiple>
+<button onclick="addProduct()">Upload Fabric</button>
+<div id="adminProducts"></div>
+</div><div class="cart">Cart: <span id="cartCount2">0</span></div><footer>
+<p>© 2026 GSA ADIRE HUB DESIGN</p>
+<p>WhatsApp Orders: 09131284199</p>
+<p>Location: Ijebu Ode, Ogun State</p>
+<p>Future Domain: www.gsaadirehubdesign.com</p>
+</footer>
+</div><script>
+
+let cart=[]
+let products=[]
+
+if(localStorage.getItem('products')){
+products=JSON.parse(localStorage.getItem('products'))
+}
+
+function renderProducts(){
+let shop=document.getElementById('shop')
+shop.innerHTML=''
+
+products.forEach((p,i)=>{
+let gallery=''
+if(p.images){
+p.images.forEach(img=>{
+gallery+=`<img src="${img}" onclick="this.parentElement.parentElement.querySelector('.mainImg').src='${img}'">`
+})
+}
+
+shop.innerHTML+=`
+<div class="card">
+<img class="mainImg" src="${p.images ? p.images[0] : 'https://via.placeholder.com/300'}">
+<div class="gallery">${gallery}</div>
+<h3>${p.name}</h3>
+<p class="price">₦${p.price} per yard</p>
+<input type="number" id="yards${i}" min="2" max="1000" value="2">
+<button onclick="addToCart('${p.name}',${p.price},'yards${i}')">Add to Cart</button>
+</div>`
+})
+}
+
+function addProduct(){
+let name=document.getElementById('pname').value
+let price=document.getElementById('pprice').value
+let files=document.getElementById('pimage').files
+
+let images=[]
+
+let loaded=0
+
+for(let file of files){
+let reader=new FileReader()
+reader.onload=function(e){
+images.push(e.target.result)
+loaded++
+
+if(loaded===files.length){
+products.push({name:name,price:price,images:images})
+localStorage.setItem('products',JSON.stringify(products))
+renderProducts()
+alert('Fabric uploaded')
+}
+}
+reader.readAsDataURL(file)
+}
+}
+
+function searchProduct(){
+let input=document.getElementById('searchBox').value.toLowerCase()
+let shop=document.getElementById('shop')
+shop.innerHTML=''
+
+products.forEach((p,i)=>{
+if(p.name.toLowerCase().includes(input)){
+shop.innerHTML+=`<div class="card"><img src="${p.images[0]}"><h3>${p.name}</h3><p>₦${p.price}</p></div>`
+}
+})
+}
+
+function addToCart(product,price,inputId){
+let yards=document.getElementById(inputId).value
+let total=price*yards
+
+cart.push({product,yards,total})
+
+document.getElementById('cartCount').innerText=cart.length
+
+document.getElementById('cartCount2').innerText=cart.length
+}
+
+function saveOrder(order){
+let orders=JSON.parse(localStorage.getItem('orders')||'[]')
+orders.push(order)
+localStorage.setItem('orders',JSON.stringify(orders))
+renderOrders()
+}
+
+function renderOrders(){
+let box=document.getElementById('orderHistory')
+if(!box) return
+box.innerHTML=''
+
+let orders=JSON.parse(localStorage.getItem('orders')||'[]')
+
+orders.forEach(o=>{
+box.innerHTML+=`<div class="review">Order: ${o.product} - ${o.yards} yards - Status: Processing</div>`
+})
+}
+
+function checkoutWhatsApp(){
+let name=document.getElementById('name').value
+let phone=document.getElementById('phone').value
+let address=document.getElementById('address').value
+
+let message=`New Order from ${name}%0APhone:${phone}%0AAddress:${address}%0A`
+
+cart.forEach(item=>{
+message+=`${item.product} - ${item.yards} yards - ₦${item.total}%0A`
+
+saveOrder(item)
+})
+
+window.open(`https://wa.me/2349131284199?text=${message}`)
+}
+
+function addReview(){
+let name=document.getElementById('reviewName').value
+let text=document.getElementById('reviewText').value
+
+let reviews=JSON.parse(localStorage.getItem('reviews')||'[]')
+reviews.push({name,text})
+localStorage.setItem('reviews',JSON.stringify(reviews))
+
+renderReviews()
+}
+
+function renderReviews(){
+let box=document.getElementById('reviewList')
+if(!box) return
+box.innerHTML=''
+
+let reviews=JSON.parse(localStorage.getItem('reviews')||'[]')
+
+reviews.forEach(r=>{
+box.innerHTML+=`<div class="review"><b>${r.name}</b><br>${r.text}</div>`
+})
+}
+
+function register(){
+let u=document.getElementById('username').value
+let p=document.getElementById('password').value
+localStorage.setItem('user',u)
+localStorage.setItem('pass',p)
+alert('Account created')
+}
+
+function login(){
+let u=document.getElementById('username').value
+let p=document.getElementById('password').value
+
+if(u===localStorage.getItem('user') && p===localStorage.getItem('pass')){
+
+document.getElementById('loginPage').style.display='none'
+document.getElementById('site').style.display='block'
+
+renderProducts()
+renderOrders()
+renderReviews()
+
+}else{
+alert('Wrong login')
+}
+}
+
+function adminLogin(){
+let pass=document.getElementById('adminpass').value
+
+if(pass==='admin123'){
+ document.getElementById('loginPage').style.display='none'
+ document.getElementById('site').style.display='block'
+ document.getElementById('adminPanel').style.display='block'
+ renderProducts()
+}
+}
+
+function payNow(){
+
+let total=0
+cart.forEach(i=> total+=i.total)
+
+let delivery=document.getElementById('delivery').value
+
+total+=Number(delivery)
+
+let handler=PaystackPop.setup({
+key:'YOUR_PAYSTACK_PUBLIC_KEY',
+email:'customer@email.com',
+amount:total*100,
+currency:'NGN',
+callback:function(response){
+alert('Payment successful. Ref: '+response.reference)
+},
+onClose:function(){
+alert('Payment cancelled')
+}
+})
+
+handler.openIframe()
+
+}
+
+</script></body>
+</html>
